@@ -55,14 +55,17 @@ def format_bytes(size_bytes: int) -> str:
     return f"{size:.1f} {unit}"
 
 
-def log_progress(downloaded_bytes: int, total_bytes: int | None, started_at: float) -> None:
+def log_progress(
+    downloaded_bytes: int, total_bytes: int | None, started_at: float
+) -> None:
     elapsed = max(time.monotonic() - started_at, 0.001)
     rate = downloaded_bytes / elapsed
     if total_bytes and total_bytes > 0:
         percent = downloaded_bytes / total_bytes * 100.0
         print(
             (
-                f"downloaded {format_bytes(downloaded_bytes)} / {format_bytes(total_bytes)} "
+                f"downloaded {format_bytes(downloaded_bytes)} "
+                f"/ {format_bytes(total_bytes)} "
                 f"({percent:.1f}%) at {format_bytes(int(rate))}/s"
             ),
             file=sys.stderr,
@@ -88,14 +91,21 @@ def main() -> int:
             final_url = response.geturl()
             modified_at = isoformat_http_date(response.headers.get("Last-Modified"))
             content_length_header = response.headers.get("Content-Length")
-            total_bytes = int(content_length_header) if content_length_header and content_length_header.isdigit() else None
+            total_bytes = (
+                int(content_length_header)
+                if content_length_header and content_length_header.isdigit()
+                else None
+            )
             if total_bytes is not None:
                 print(
-                    f"starting download of {source_filename(final_url)} ({format_bytes(total_bytes)})",
+                    f"starting download of {source_filename(final_url)} "
+                    f"({format_bytes(total_bytes)})",
                     file=sys.stderr,
                 )
             else:
-                print(f"starting download of {source_filename(final_url)}", file=sys.stderr)
+                print(
+                    f"starting download of {source_filename(final_url)}", file=sys.stderr
+                )
             if output_path is not None:
                 output_path.parent.mkdir(parents=True, exist_ok=True)
                 with output_path.open("wb") as output_fh:

@@ -13,6 +13,7 @@ Exit codes:
     0  All gates passed
     1  A gate failed (details printed to stderr)
 """
+
 import argparse
 import json
 import os
@@ -21,9 +22,7 @@ import sqlite3
 import subprocess
 import sys
 
-PSQL = os.environ.get(
-    "PSQL_BIN", "/opt/homebrew/Cellar/libpq/18.2/bin/psql"
-)
+PSQL = os.environ.get("PSQL_BIN", "/opt/homebrew/Cellar/libpq/18.2/bin/psql")
 DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://osm:osm_dev@localhost:5434/osm"
 )
@@ -39,9 +38,9 @@ def _require_ground_truth_db() -> str:
         )
         sys.exit(1)
     return GROUND_TRUTH_DB
-BASELINE_PATH = os.environ.get(
-    "EVAL_BASELINE", "tooling/.eval_baseline.json"
-)
+
+
+BASELINE_PATH = os.environ.get("EVAL_BASELINE", "tooling/.eval_baseline.json")
 MIN_CORRIDORS = 262
 
 
@@ -298,10 +297,12 @@ def _match_by_proximity(
         R = 6371000
         dlat = math.radians(lat2 - lat1)
         dlon = math.radians(lon2 - lon1)
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(math.radians(lat1))
-             * math.cos(math.radians(lat2))
-             * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(math.radians(lat1))
+            * math.cos(math.radians(lat2))
+            * math.sin(dlon / 2) ** 2
+        )
         return R * 2 * math.asin(math.sqrt(a))
 
     MAX_DISTANCE_M = 500.0
@@ -425,7 +426,7 @@ def load_oi_pairs() -> set[tuple[str, str]]:
             if base_hw:
                 pairs.add((base_hw, ref))
             # If ref is lettered like "153A", also count as covering "153"
-            if re.match(r'^\d+[A-Z]$', ref):
+            if re.match(r"^\d+[A-Z]$", ref):
                 base_ref = ref[:-1]
                 pairs.add((hw, base_ref))
                 if base_hw:
@@ -479,9 +480,7 @@ def main():
         default=MIN_CORRIDORS,
         help=f"Minimum corridor count gate (default: {MIN_CORRIDORS})",
     )
-    parser.add_argument(
-        "--json", action="store_true", help="Output results as JSON"
-    )
+    parser.add_argument("--json", action="store_true", help="Output results as JSON")
     args = parser.parse_args()
 
     # Load data

@@ -15,7 +15,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import psycopg
 
-
 # Keep the public release surface focused on official Interstate route numbers.
 # In addition to plain numeric routes (I-95), include the current signed
 # letter-suffixed branches that are part of the Interstate system.
@@ -38,7 +37,9 @@ def is_release_interstate_name(highway: str) -> bool:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Export OpenInterstate v1 release artifacts.")
+    parser = argparse.ArgumentParser(
+        description="Export OpenInterstate v1 release artifacts."
+    )
     parser.add_argument("--database-url", required=True)
     parser.add_argument("--release-id", required=True)
     parser.add_argument("--output-dir", required=True)
@@ -51,9 +52,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     has_source_file = bool(args.source_pbf_file)
     has_source_metadata = bool(args.source_pbf_metadata_file)
     if has_source_file == has_source_metadata:
-        parser.error("exactly one of --source-pbf-file or --source-pbf-metadata-file is required")
+        parser.error(
+            "exactly one of --source-pbf-file or --source-pbf-metadata-file is required"
+        )
     if has_source_metadata and not args.import_pbf_file:
-        parser.error("--import-pbf-file is required when --source-pbf-metadata-file is used")
+        parser.error(
+            "--import-pbf-file is required when --source-pbf-metadata-file is used"
+        )
     return args
 
 
@@ -74,13 +79,20 @@ def normalize_value(value: Any) -> Any:
     return value
 
 
-def fetch_rows(conn: psycopg.Connection, query: str) -> tuple[list[str], list[dict[str, Any]]]:
+def fetch_rows(
+    conn: psycopg.Connection, query: str
+) -> tuple[list[str], list[dict[str, Any]]]:
     with conn.cursor() as cur:
         cur.execute(query)
         columns = [desc.name for desc in cur.description]
         rows = []
         for record in cur.fetchall():
-            rows.append({col: normalize_value(val) for col, val in zip(columns, record, strict=True)})
+            rows.append(
+                {
+                    col: normalize_value(val)
+                    for col, val in zip(columns, record, strict=True)
+                }
+            )
         return columns, rows
 
 
@@ -92,7 +104,9 @@ def write_csv(rows: list[dict[str, Any]], fieldnames: list[str], path: Path) -> 
             writer.writerow(row)
 
 
-def sha256_file(path: Path, hash_cache: dict[tuple[str, int, int], str] | None = None) -> str:
+def sha256_file(
+    path: Path, hash_cache: dict[tuple[str, int, int], str] | None = None
+) -> str:
     stat = path.stat()
     cache_key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
     if hash_cache is not None and cache_key in hash_cache:
@@ -165,11 +179,15 @@ def validate_source_file_metadata(raw: Any, label: str) -> dict[str, Any]:
     if not isinstance(filename, str) or not filename.strip():
         raise ValueError(f"{label} metadata must include a non-empty filename")
     if not isinstance(size_bytes, int) or size_bytes < 0:
-        raise ValueError(f"{label} metadata must include a non-negative integer size_bytes")
+        raise ValueError(
+            f"{label} metadata must include a non-negative integer size_bytes"
+        )
     if not isinstance(modified_at, str) or not modified_at.strip():
         raise ValueError(f"{label} metadata must include a non-empty modified_at")
     if not isinstance(sha256, str) or not SHA256_RE.fullmatch(sha256):
-        raise ValueError(f"{label} metadata must include a lowercase 64-character sha256")
+        raise ValueError(
+            f"{label} metadata must include a lowercase 64-character sha256"
+        )
 
     return {
         "path": path,
@@ -198,7 +216,12 @@ def write_checksums(
     with output_path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, delimiter=" ")
         for file_path in files:
-            writer.writerow([sha256_file(file_path, hash_cache), file_path.relative_to(output_path.parent).as_posix()])
+            writer.writerow(
+                [
+                    sha256_file(file_path, hash_cache),
+                    file_path.relative_to(output_path.parent).as_posix(),
+                ]
+            )
 
 
 def distance_meters(a: list[float], b: list[float]) -> float:
@@ -253,7 +276,9 @@ def route_waypoint_segments(route: dict[str, Any]) -> list[list[list[float]]]:
         return []
 
     if is_waypoint_pair(raw[0]):
-        waypoints = [[float(pair[0]), float(pair[1])] for pair in raw if is_waypoint_pair(pair)]
+        waypoints = [
+            [float(pair[0]), float(pair[1])] for pair in raw if is_waypoint_pair(pair)
+        ]
         segments = split_route_waypoints(waypoints)
         if not segments and len(waypoints) >= 2:
             segments = [waypoints]
@@ -263,7 +288,11 @@ def route_waypoint_segments(route: dict[str, Any]) -> list[list[list[float]]]:
     for segment in raw:
         if not isinstance(segment, list):
             continue
-        points = [[float(pair[0]), float(pair[1])] for pair in segment if is_waypoint_pair(pair)]
+        points = [
+            [float(pair[0]), float(pair[1])]
+            for pair in segment
+            if is_waypoint_pair(pair)
+        ]
         if len(points) >= 2:
             segments.append(points)
     return segments
@@ -279,8 +308,7 @@ def route_geometry_geojson(route: dict[str, Any]) -> dict[str, Any]:
     return {
         "type": "MultiLineString",
         "coordinates": [
-            [[pair[1], pair[0]] for pair in segment]
-            for segment in segments
+            [[pair[1], pair[0]] for pair in segment] for segment in segments
         ],
     }
 
@@ -294,7 +322,8 @@ def route_waypoints_to_gpx(route: dict[str, Any]) -> str:
         for point_idx, pair in enumerate(segment):
             lat, lon = pair
             track_segments.append(
-                f'      <trkpt lat="{lat}" lon="{lon}"><name>{route["reference_route_id"]}-{segment_idx}-{point_idx}</name></trkpt>'
+                f'      <trkpt lat="{lat}" lon="{lon}"><name>'
+                f"{route['reference_route_id']}-{segment_idx}-{point_idx}</name></trkpt>"
             )
         track_segments.append("    </trkseg>")
 
@@ -331,9 +360,13 @@ def write_reference_route_zip(routes: list[dict[str, Any]], output_zip: Path) ->
 def write_example_geojson(rows: list[dict[str, Any]], output_path: Path) -> None:
     features = []
     for row in rows[:10]:
-        geometry = json.loads(row["geometry_geojson"]) if row.get("geometry_geojson") else None
+        geometry = (
+            json.loads(row["geometry_geojson"]) if row.get("geometry_geojson") else None
+        )
         properties = {k: v for k, v in row.items() if k != "geometry_geojson"}
-        features.append({"type": "Feature", "geometry": geometry, "properties": properties})
+        features.append(
+            {"type": "Feature", "geometry": geometry, "properties": properties}
+        )
     payload = {"type": "FeatureCollection", "features": features}
     output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
@@ -362,7 +395,10 @@ def build_manifest(
             for file_path in files
         ],
         "table_row_counts": row_counts,
-        "attribution": "Contains OpenStreetMap-derived data. Use with required OSM attribution and release-level licensing notes.",
+        "attribution": (
+            "Contains OpenStreetMap-derived data. Use with required OSM "
+            "attribution and release-level licensing notes."
+        ),
     }
 
 
@@ -417,7 +453,9 @@ def build_export_specs(interstate_filter: str = INTERSTATE_FILTER) -> list[Expor
                   ce.name AS exit_name,
                   ce.lat,
                   ce.lon,
-                  json_build_object('type', 'Point', 'coordinates', json_build_array(ce.lon, ce.lat))::text AS geometry_geojson
+                  json_build_object(
+                    'type', 'Point', 'coordinates', json_build_array(ce.lon, ce.lat)
+                    )::text AS geometry_geojson
                 FROM corridor_exits ce
                 JOIN corridors c USING (corridor_id)
                 WHERE c.highway ~ '{interstate_filter}'
@@ -499,16 +537,26 @@ def main() -> None:
     output_dir = Path(args.output_dir).resolve()
     state_dir = Path(args.state_dir).resolve() if args.state_dir else None
     csv_dir, gpx_dir, examples_dir = ensure_dirs(output_dir)
-    source_pbf_path = Path(args.source_pbf_file).resolve() if args.source_pbf_file else None
-    import_pbf_path = Path(args.import_pbf_file).resolve() if args.import_pbf_file else source_pbf_path
+    source_pbf_path = (
+        Path(args.source_pbf_file).resolve() if args.source_pbf_file else None
+    )
+    import_pbf_path = (
+        Path(args.import_pbf_file).resolve() if args.import_pbf_file else source_pbf_path
+    )
     hash_cache: dict[tuple[str, int, int], str] = {}
 
     if source_pbf_path is not None:
-        source_pbf_metadata = build_source_file_metadata(source_pbf_path, state_dir, hash_cache)
+        source_pbf_metadata = build_source_file_metadata(
+            source_pbf_path, state_dir, hash_cache
+        )
     else:
-        source_pbf_metadata = load_source_file_metadata(Path(args.source_pbf_metadata_file).resolve(), "source_pbf")
+        source_pbf_metadata = load_source_file_metadata(
+            Path(args.source_pbf_metadata_file).resolve(), "source_pbf"
+        )
     assert import_pbf_path is not None
-    import_pbf_metadata = build_source_file_metadata(import_pbf_path, state_dir, hash_cache)
+    import_pbf_metadata = build_source_file_metadata(
+        import_pbf_path, state_dir, hash_cache
+    )
 
     source_lineage = {
         "source_url": args.source_url,
@@ -536,11 +584,13 @@ def main() -> None:
                 for row in rows:
                     row["geometry_geojson"] = json.dumps(route_geometry_geojson(row))
                 parquet_rows = [
-                    {key: value for key, value in row.items() if key != "waypoints_json"} for row in rows
+                    {key: value for key, value in row.items() if key != "waypoints_json"}
+                    for row in rows
                 ]
                 write_csv(
                     parquet_rows,
-                    [name for name in fieldnames if name != "waypoints_json"] + ["geometry_geojson"],
+                    [name for name in fieldnames if name != "waypoints_json"]
+                    + ["geometry_geojson"],
                     csv_dir / spec.filename,
                 )
                 write_reference_route_zip(rows, gpx_dir / "reference_routes.gpx.zip")
@@ -559,7 +609,14 @@ def main() -> None:
         lineage_path.write_text(json.dumps(source_lineage, indent=2), encoding="utf-8")
         written_files.append(lineage_path)
 
-        manifest = build_manifest(args.release_id, output_dir, written_files, row_counts, source_lineage, hash_cache)
+        manifest = build_manifest(
+            args.release_id,
+            output_dir,
+            written_files,
+            row_counts,
+            source_lineage,
+            hash_cache,
+        )
         manifest_path = output_dir / "manifest.json"
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         written_files.append(manifest_path)

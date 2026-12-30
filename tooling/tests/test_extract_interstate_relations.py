@@ -4,7 +4,6 @@ import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -112,9 +111,13 @@ class ExtractInterstateRelationsTests(unittest.TestCase):
         )
 
         self.assertEqual(rows_by_way[1][4], "")
-        self.assertIn("warning: unresolved directional Interstate relation root I-30", warnings)
+        self.assertIn(
+            "warning: unresolved directional Interstate relation root I-30", warnings
+        )
 
-    def test_rule2_propagates_seeded_direction_to_forward_and_blank_members(self) -> None:
+    def test_rule2_propagates_seeded_direction_to_forward_and_blank_members(
+        self,
+    ) -> None:
         rows_by_way, _ = flatten_rows(
             {
                 200: relation(

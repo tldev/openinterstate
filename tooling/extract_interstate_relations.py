@@ -3,14 +3,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-from collections import defaultdict
 import re
 import subprocess
 import sys
 import urllib.parse
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-
 
 INTERSTATE_NETWORK = "US:I"
 INTERSTATE_REF_RE = re.compile(r"^I?[\s-]*(\d+[A-Z]?)$")
@@ -51,7 +50,8 @@ class RootMembership:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Extract cached Interstate route relation memberships from a source PBF."
+        description="Extract cached Interstate route "
+        "relation memberships from a source PBF."
     )
     parser.add_argument("--source-pbf", required=True)
     parser.add_argument("--output", required=True)
@@ -206,7 +206,9 @@ def load_interstate_relations(source_pbf: Path) -> dict[int, InterstateRelation]
 
     return_code = process.wait()
     if return_code != 0:
-        raise RuntimeError(f"osmium cat failed with exit code {return_code}: {stderr.strip()}")
+        raise RuntimeError(
+            f"osmium cat failed with exit code {return_code}: {stderr.strip()}"
+        )
 
     return relations
 
@@ -233,9 +235,7 @@ def effective_direction(
         return role_direction
     flow_role = normalize_flow_role(member_role)
     role_value = urllib.parse.unquote(member_role).strip()
-    if leaf_default_direction is not None and (
-        not role_value or flow_role == "forward"
-    ):
+    if leaf_default_direction is not None and (not role_value or flow_role == "forward"):
         return leaf_default_direction
     return inherited_direction
 
@@ -581,7 +581,12 @@ def flatten_relation_memberships(
                 visit(member.member_id, root_relation_id, direction, stack)
 
     for root_relation_id in canonical_roots:
-        visit(root_relation_id, root_relation_id, relations[root_relation_id].direction, set())
+        visit(
+            root_relation_id,
+            root_relation_id,
+            relations[root_relation_id].direction,
+            set(),
+        )
 
     for relation_id in sorted(relations):
         if relation_id not in visited_relations:
@@ -606,7 +611,9 @@ def flatten_relation_memberships(
     return rows
 
 
-def write_rows(rows: list[tuple[int, str, int, int, str, str, int]], output: Path) -> None:
+def write_rows(
+    rows: list[tuple[int, str, int, int, str, str, int]], output: Path
+) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, delimiter="\t")

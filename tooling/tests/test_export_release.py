@@ -3,7 +3,6 @@ import types
 import unittest
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -14,7 +13,9 @@ from tooling.export_release import build_export_specs  # noqa: E402
 
 
 class ExportReleaseTests(unittest.TestCase):
-    def test_corridor_edges_direction_code_uses_corridor_canonical_direction(self) -> None:
+    def test_corridor_edges_direction_code_uses_corridor_canonical_direction(
+        self,
+    ) -> None:
         specs = {spec.name: spec for spec in build_export_specs()}
 
         corridor_edges_query = specs["corridor_edges"].query
